@@ -31,6 +31,11 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 ALLOWED_HOSTS_RAW = os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,testserver,*')
 ALLOWED_HOSTS = ['*'] if DEBUG else [host.strip() for host in ALLOWED_HOSTS_RAW.split(',')]
 
+# Support Render automatic hostname assignment
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
 AUTHENTICATION_BACKENDS = [
     'accounts.backends.EmailOrUsernameModelBackend',
 ]
@@ -110,9 +115,10 @@ WSGI_APPLICATION = 'sdr_copilot.wsgi.application'
 
 # Database Configuration - Flexible Engine (MySQL / SQLite / PostgreSQL)
 _db_engine = os.getenv('DB_ENGINE', 'django.db.backends.mysql')
+_db_default_name = str(BASE_DIR / 'db.sqlite3') if 'sqlite' in _db_engine else 'ai_sdr_db'
 _db_config = {
     'ENGINE': _db_engine,
-    'NAME': os.getenv('DB_NAME', BASE_DIR / 'db.sqlite3' if 'sqlite' in _db_engine else 'ai_sdr_db'),
+    'NAME': os.getenv('DB_NAME') or _db_default_name,
     'USER': os.getenv('DB_USER', 'root'),
     'PASSWORD': os.getenv('DB_PASSWORD', ''),
     'HOST': os.getenv('DB_HOST', '127.0.0.1'),

@@ -127,4 +127,30 @@ Solution:
   npm run build --prefix frontend
   python backend/manage.py collectstatic --noinput
 
+
+--------------------------------------------------------------------------------
+5. RENDER CLOUD DEPLOYMENT SETTINGS
+--------------------------------------------------------------------------------
+
+Option A: Automatic via Render Blueprint (Recommended)
+  - Connect your GitHub repository to Render as a Blueprint.
+  - Render automatically reads the root 'render.yaml' file, setting:
+    * Root Directory: backend
+    * Build Command:  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python init_admin.py
+    * Start Command:  gunicorn sdr_copilot.wsgi:application
+
+Option B: Manual Web Service in Render Dashboard
+  In the Render Dashboard Settings for your Web Service:
+  - Root Directory: backend
+  - Environment:    Python 3
+  - Build Command:  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python init_admin.py
+  - Start Command:  gunicorn sdr_copilot.wsgi:application
+  - Environment Variables to add in Render Dashboard:
+      * PYTHON_VERSION = 3.11.9
+      * DEBUG          = False
+      * SECRET_KEY     = (generate or paste Django secret key)
+      * ALLOWED_HOSTS  = .onrender.com,localhost,127.0.0.1,*
+      * DB_ENGINE      = django.db.backends.sqlite3
+      * OPENAI_API_KEY = demo (or your live sk-... key)
+
 ================================================================================
