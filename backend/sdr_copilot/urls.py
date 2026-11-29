@@ -14,7 +14,8 @@ def custom_500_view(request):
 
 def react_app_view(request, *args, **kwargs):
     """Serves the React Single Page Application (SPA)."""
-    build_index = settings.BASE_DIR / 'frontend' / 'build' / 'index.html'
+    build_dir = getattr(settings, 'FRONTEND_BUILD_DIR', settings.BASE_DIR / 'frontend' / 'build')
+    build_index = build_dir / 'index.html'
     if build_index.exists():
         with open(build_index, 'r', encoding='utf-8') as f:
             return HttpResponse(f.read(), content_type='text/html')

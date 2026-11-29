@@ -9,12 +9,15 @@ ENV/
 
 # Django
 *.log
+logs/
+backend/logs/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media/pdf_documents/
 media/documents/
 staticfiles/
+backend/staticfiles/
 
 # Environment Variables
 .env

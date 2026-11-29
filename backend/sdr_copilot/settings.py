@@ -9,11 +9,20 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Load environment variables from .env file
-load_dotenv()
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = BASE_DIR.parent if (BASE_DIR.parent / 'frontend').exists() else BASE_DIR
+
+# Load environment variables from .env file (supports root or backend location)
+if (ROOT_DIR / '.env').exists():
+    load_dotenv(ROOT_DIR / '.env')
+elif (BASE_DIR / '.env').exists():
+    load_dotenv(BASE_DIR / '.env')
+else:
+    load_dotenv()
+
+# ChromaDB vector store directory (persisted in project root)
+CHROMA_STORE_DIR = ROOT_DIR / 'chromadb_store'
 
 # --- Environment Variable Validation ---
 SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-ai-sdr-copilot-default-key')
@@ -75,7 +84,7 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'sdr_copilot.urls'
 
-FRONTEND_BUILD_DIR = BASE_DIR / 'frontend' / 'build'
+FRONTEND_BUILD_DIR = ROOT_DIR / 'frontend' / 'build'
 
 TEMPLATES = [
     {
@@ -168,9 +177,9 @@ if (FRONTEND_BUILD_DIR / 'static').exists():
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Media files (Uploaded PDF documents)
+# Media files (Uploaded PDF documents in project root)
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = ROOT_DIR / 'media'
 
 # Authentication URLs
 LOGIN_URL = 'accounts:login'

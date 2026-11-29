@@ -101,10 +101,49 @@ Enter a company name and website URL to synthesize:
 
 ---
 
+## 📁 Project Structure
+
+```text
+AI-SDR/
+├── backend/                  # Django 5.2 & Django REST Framework application
+│   ├── accounts/             # Authentication, registration & user profiles
+│   ├── chat/                 # LangGraph StateGraph AI Copilot
+│   ├── dashboard/            # Telemetry & executive metrics
+│   ├── outreach/             # 6-format SDR outreach generator
+│   ├── rag/                  # Multi-format RAG ingestion (PyMuPDF, docx, openpyxl)
+│   ├── research/             # 8-dimension company intelligence & ReportLab PDFs
+│   ├── sdr_copilot/          # Project configuration, settings, URLs
+│   ├── settings/             # User settings & API key management
+│   ├── templates/            # Django fallback templates
+│   ├── static/               # Classic static assets
+│   ├── manage.py             # Django management CLI
+│   ├── requirements.txt      # Python dependencies
+│   ├── init_db.py            # MySQL database initialization script
+│   ├── init_admin.py         # Admin user seeding script
+│   └── test_enterprise_e2e.py# 12-suite automated verification tests
+├── frontend/                 # React 18 Single-Page Application (SPA)
+│   ├── src/                  # React components, pages, context, and styles
+│   ├── public/               # Public assets & HTML template
+│   └── package.json          # Frontend dependencies (Bootstrap 5, Axios, React Router)
+├── mysql_data/               # MySQL 8.0 data directory (Port 3307)
+├── chromadb_store/           # ChromaDB vector database (user-isolated collections)
+├── media/                    # Uploaded user documents and sales collaterals
+├── docs/                     # System architecture & technical documentation
+├── .env                      # Environment configuration variables
+├── .env.example              # Environment variable template
+├── .gitignore                # Git ignore patterns
+├── COMMANDS.txt              # Step-by-step PowerShell commands guide
+└── README.md                 # Project documentation
+```
+
+---
+
 ## ⚡ Quick Start Guide
 
+> 📖 **Complete PowerShell commands**: See the dedicated [COMMANDS.txt](file:///d:/AI%20SDR/COMMANDS.txt) file in the root folder for step-by-step commands to run MySQL, Backend, and Frontend in separate terminals.
+
 ### 1. Configure Environment (`.env`)
-Create a `.env` file from `.env.example`:
+Create a `.env` file in the root folder:
 ```ini
 SECRET_KEY=your-django-secret-key
 DEBUG=True
@@ -113,7 +152,7 @@ ALLOWED_HOSTS=localhost,127.0.0.1
 # OpenAI API Key (Set your key or leave 'demo' for intelligent offline synthesis)
 OPENAI_API_KEY=demo
 
-# MySQL Database
+# MySQL Database (Port 3307)
 DB_ENGINE=django.db.backends.mysql
 DB_NAME=ai_sdr_db
 DB_USER=root
@@ -123,16 +162,18 @@ DB_PORT=3307
 ```
 
 ### 2. Run Database Migrations
-```bash
-python manage.py migrate
-python init_admin.py
+```powershell
+python backend/init_db.py
+python backend/manage.py migrate
+python backend/init_admin.py
 ```
 > Default Superuser: `shanthi` / Password: `Reddaiah@3059`
 
 ### 3. Run the Application
 Start the Django backend:
-```bash
-python manage.py runserver
+```powershell
+cd backend
+python manage.py runserver 127.0.0.1:8000
 ```
 
 Open your browser:
@@ -140,20 +181,19 @@ Open your browser:
 - **REST API Endpoints**: [http://127.0.0.1:8000/api/](http://127.0.0.1:8000/api/)
 - **Django Admin**: [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)
 
-For React development with hot-reloading:
-```bash
+For React development with live hot-reloading:
+```powershell
 cd frontend
 npm start
 ```
-The React development server runs on `http://localhost:3000` with automated proxying to the Django API on port `8000`.
 
 ---
 
 ## 🧪 Automated End-to-End Test Suite
 
 Run the comprehensive test suite verifying all 12 core enterprise workflows:
-```bash
-python test_enterprise_e2e.py
+```powershell
+python backend/test_enterprise_e2e.py
 ```
 Verifies:
 1. User registration & Token authentication

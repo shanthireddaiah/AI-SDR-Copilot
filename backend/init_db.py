@@ -1,8 +1,13 @@
 import os
 import pymysql
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+root_env = Path(__file__).resolve().parent.parent / '.env'
+if root_env.exists():
+    load_dotenv(root_env)
+else:
+    load_dotenv()
 
 host = os.getenv('DB_HOST', '127.0.0.1')
 port = int(os.getenv('DB_PORT', '3306'))
