@@ -1,3 +1,9 @@
+databases:
+  - name: ai-sdr-postgres
+    databaseName: ai_sdr_db
+    user: ai_sdr_user
+    plan: free
+
 services:
   - type: web
     name: ai-sdr-copilot
@@ -14,7 +20,9 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com,localhost,127.0.0.1,*"
-      - key: DB_ENGINE
-        value: "django.db.backends.sqlite3"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-sdr-postgres
+          property: connectionString
       - key: OPENAI_API_KEY
-        value: "demo"
+        sync: false

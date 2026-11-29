@@ -113,24 +113,57 @@ TEMPLATES = [
 WSGI_APPLICATION = 'sdr_copilot.wsgi.application'
 
 
-# Database Configuration - Flexible Engine (MySQL / SQLite / PostgreSQL)
-_db_engine = os.getenv('DB_ENGINE', 'django.db.backends.mysql')
-_db_default_name = str(BASE_DIR / 'db.sqlite3') if 'sqlite' in _db_engine else 'ai_sdr_db'
-_db_config = {
-    'ENGINE': _db_engine,
-    'NAME': os.getenv('DB_NAME') or _db_default_name,
-    'USER': os.getenv('DB_USER', 'root'),
-    'PASSWORD': os.getenv('DB_PASSWORD', ''),
-    'HOST': os.getenv('DB_HOST', '127.0.0.1'),
-    'PORT': os.getenv('DB_PORT', '3307'),
-}
-if 'mysql' in _db_engine:
-    _db_config['OPTIONS'] = {
-        'charset': 'utf8mb4',
-        'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+# Database Configuration - Cloud PostgreSQL (Render) / Local MySQL / SQLite
+import dj_database_url
+
+_database_url = os.getenv('DATABASE_URL')
+
+if _database_url:
+    # Production / Cloud: Automatically parse DATABASE_URL (standard on Render, Neon, Supabase)
+    _ssl_req = os.getenv('DB_SSL_REQUIRE', 'True').lower() in ('true', '1', 't')
+    _conn_max_age = int(os.getenv('DB_CONN_MAX_AGE', '600'))
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=_database_url,
+            conn_max_age=_conn_max_age,
+            conn_health_checks=True,
+            ssl_require=_ssl_req,
+        )
+    }
+else:
+    # Individual environment variables or local development
+    _is_render = bool(os.getenv('RENDER') or os.getenv('RENDER_EXTERNAL_HOSTNAME'))
+    _db_engine = os.getenv('DB_ENGINE')
+    if not _db_engine or (_is_render and _db_engine == 'django.db.backends.mysql' and os.getenv('DB_HOST', '127.0.0.1') in ('127.0.0.1', 'localhost')):
+        # On Render without explicit remote DB, fall back to SQLite to prevent 127.0.0.1 connection errors
+        if _is_render:
+            _db_engine = 'django.db.backends.sqlite3'
+        else:
+            _db_engine = 'django.db.backends.mysql'
+
+    _db_default_port = '5432' if 'postgresql' in _db_engine else ('3307' if 'mysql' in _db_engine else '')
+    _db_default_name = str(BASE_DIR / 'db.sqlite3') if 'sqlite' in _db_engine else 'ai_sdr_db'
+
+    _db_config = {
+        'ENGINE': _db_engine,
+        'NAME': os.getenv('DB_NAME') or _db_default_name,
+        'USER': os.getenv('DB_USER', 'root' if 'mysql' in _db_engine else ''),
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
+        'HOST': os.getenv('DB_HOST', '127.0.0.1' if 'mysql' in _db_engine else ''),
+        'PORT': os.getenv('DB_PORT') or _db_default_port,
     }
 
-DATABASES = {'default': _db_config}
+    if 'mysql' in _db_engine:
+        _db_config['OPTIONS'] = {
+            'charset': 'utf8mb4',
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+        }
+    elif 'postgresql' in _db_engine:
+        _ssl_required = os.getenv('DB_SSL_REQUIRE', 'True').lower() in ('true', '1', 't')
+        if _ssl_required:
+            _db_config.setdefault('OPTIONS', {})['sslmode'] = 'require'
+
+    DATABASES = {'default': _db_config}
 
 
 # REST Framework Configuration

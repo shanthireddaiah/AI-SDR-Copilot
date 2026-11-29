@@ -129,28 +129,53 @@ Solution:
 
 
 --------------------------------------------------------------------------------
-5. RENDER CLOUD DEPLOYMENT SETTINGS
+5. RENDER CLOUD DEPLOYMENT & POSTGRESQL CONFIGURATION
 --------------------------------------------------------------------------------
 
-Option A: Automatic via Render Blueprint (Recommended)
-  - Connect your GitHub repository to Render as a Blueprint.
-  - Render automatically reads the root 'render.yaml' file, setting:
-    * Root Directory: backend
-    * Build Command:  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python init_admin.py
-    * Start Command:  gunicorn sdr_copilot.wsgi:application
+The application natively supports Cloud PostgreSQL on Render via 'DATABASE_URL'
+while preserving local MySQL 8.0 for offline local development without modification.
 
-Option B: Manual Web Service in Render Dashboard
-  In the Render Dashboard Settings for your Web Service:
-  - Root Directory: backend
-  - Environment:    Python 3
-  - Build Command:  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python init_admin.py
-  - Start Command:  gunicorn sdr_copilot.wsgi:application
-  - Environment Variables to add in Render Dashboard:
-      * PYTHON_VERSION = 3.11.9
-      * DEBUG          = False
-      * SECRET_KEY     = (generate or paste Django secret key)
-      * ALLOWED_HOSTS  = .onrender.com,localhost,127.0.0.1,*
-      * DB_ENGINE      = django.db.backends.sqlite3
-      * OPENAI_API_KEY = demo (or your live sk-... key)
+Option A: Automatic via Render Blueprint (Recommended)
+  1. Go to https://dashboard.render.com -> Blueprints -> New Blueprint Instance.
+  2. Connect your GitHub repository 'AI-SDR-Copilot'.
+  3. Render reads 'render.yaml', automatically creating:
+     - PostgreSQL database: 'ai-sdr-postgres' (Free plan)
+     - Web service: 'ai-sdr-copilot'
+     - Automatically wires DATABASE_URL from the database connection string.
+  4. Click 'Apply'. Build, migrations, static collection, and admin setup execute automatically!
+
+Option B: Existing or Manual Web Service + Render PostgreSQL in Dashboard
+  1. Create a Free PostgreSQL database in Render Dashboard:
+     - Click 'New +' -> 'PostgreSQL'.
+     - Name: ai-sdr-postgres
+     - Database: ai_sdr_db
+     - User: ai_sdr_user
+     - Plan: Free
+     - Copy the 'Internal Database URL' (starts with postgres://...).
+  2. In your Web Service settings on Render Dashboard:
+     - Root Directory: backend
+     - Environment:    Python 3
+     - Build Command:  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python init_admin.py
+     - Start Command:  gunicorn sdr_copilot.wsgi:application
+  3. Under 'Environment Variables', add:
+     * DATABASE_URL    = <Paste Internal Database URL from step 1>
+     * PYTHON_VERSION  = 3.11.9
+     * DEBUG           = False
+     * SECRET_KEY      = <Generate or paste random 50-char secret>
+     * ALLOWED_HOSTS   = .onrender.com,localhost,127.0.0.1,*
+     * OPENAI_API_KEY  = demo (or your live sk-... OpenAI key)
+     * DB_SSL_REQUIRE  = True
+
+Alternative Discrete PostgreSQL Variables (if not using DATABASE_URL):
+  - DB_ENGINE   = django.db.backends.postgresql
+  - DB_NAME     = ai_sdr_db
+  - DB_USER     = <Render Postgres user>
+  - DB_PASSWORD = <Render Postgres password>
+  - DB_HOST     = <Render Postgres hostname e.g. dpg-xxx.oregon-postgres.render.com>
+  - DB_PORT     = 5432
+  - DB_SSL_REQUIRE = True
+
+Note: Your local MySQL database (port 3307) remains completely untouched and functional
+for local development via .env.
 
 ================================================================================
