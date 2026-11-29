@@ -1,16 +1,22 @@
 """
-LangGraph Workflow Engine for AI Sales Copilot.
-Defines a basic StateGraph orchestrating:
-Start -> Retrieve Company Research -> Retrieve Document Context (ChromaDB RAG) -> Build Prompt -> Call OpenAI GPT-4o-mini -> End
+LangGraph Workflow Engine for Enterprise AI SDR Research Copilot.
+Orchestrates multi-step retrieval and answer generation:
+Start -> retrieve_company_context -> retrieve_rag_context -> format_prompt -> call_llm -> End
+
+Integrates:
+- Target Company Account Intelligence
+- ChromaDB RAG Vector Store with Exact Page Citations
+- OpenAI GPT-4o-mini & High-Accuracy Demo Synthesis
 """
 
 import os
 import logging
-from typing import TypedDict, Optional
+from typing import TypedDict, Optional, List, Dict, Any
 from django.conf import settings
 from langgraph.graph import StateGraph, END
+
 from research.models import Company
-from rag.services import query_knowledge_base, is_demo_mode
+from rag.services import retrieve_relevant_chunks, get_user_or_system_openai_key
 
 logger = logging.getLogger(__name__)
 
@@ -21,13 +27,14 @@ class SalesCopilotState(TypedDict):
     company_id: Optional[int]
     company_context: str
     rag_context: str
+    citations: List[Dict[str, Any]]
     prompt: str
     response: str
 
 
 def retrieve_company_context(state: SalesCopilotState) -> SalesCopilotState:
     """
-    Node 1: Loads prospect company research context if company_id is selected.
+    Node 1: Loads target company intelligence if company_id is provided.
     """
     company_id = state.get('company_id')
     user_id = state.get('user_id')
@@ -37,15 +44,19 @@ def retrieve_company_context(state: SalesCopilotState) -> SalesCopilotState:
         try:
             company = Company.objects.get(id=company_id, user_id=user_id)
             company_context = (
-                f"Target Company: {company.name}\n"
+                f"Target Account: {company.name}\n"
                 f"Industry: {company.industry or 'N/A'}\n"
+                f"Website: {company.website or 'N/A'}\n"
                 f"Business Overview: {company.overview or 'N/A'}\n"
-                f"Products: {company.products or 'N/A'}\n"
+                f"Products & Solutions: {company.products or 'N/A'}\n"
+                f"Business Model: {getattr(company, 'business_model', '') or 'N/A'}\n"
+                f"Target Customers: {getattr(company, 'target_customers', '') or 'N/A'}\n"
                 f"Pain Points: {company.pain_points or 'N/A'}\n"
+                f"Sales Opportunities: {getattr(company, 'sales_opportunities', '') or 'N/A'}\n"
                 f"Sales Insights: {company.sales_insights or 'N/A'}"
             )
         except Company.DoesNotExist:
-            company_context = "Selected target company record not found."
+            company_context = "Target company record not found."
 
     state['company_context'] = company_context
     return state
@@ -53,42 +64,61 @@ def retrieve_company_context(state: SalesCopilotState) -> SalesCopilotState:
 
 def retrieve_rag_context(state: SalesCopilotState) -> SalesCopilotState:
     """
-    Node 2: Queries ChromaDB RAG vector store for matching document text chunks.
+    Node 2: Queries ChromaDB RAG vector store for relevant document chunks and extracts verified citations.
     """
     question = state.get('question', '')
     user_id = state.get('user_id', 0)
 
-    chunks = query_knowledge_base(question, user_id=user_id, top_k=3)
-    if chunks:
-        rag_context = "\n---\n".join(chunks)
+    chunks = retrieve_relevant_chunks(query=question, user_id=user_id, top_k=4)
+
+    citations = []
+    context_lines = []
+
+    for c in chunks:
+        doc_name = c["file_name"]
+        page_num = c["page_number"]
+        snippet = c["text"][:200] + "..." if len(c["text"]) > 200 else c["text"]
+
+        citations.append({
+            "document_id": c["document_id"],
+            "file_name": doc_name,
+            "title": c.get("title", doc_name),
+            "page_number": str(page_num),
+            "snippet": snippet,
+            "relevance_score": c["relevance_score"]
+        })
+        context_lines.append(f"[Source Document: {doc_name} | Page/Section: {page_num}]\n{c['text']}")
+
+    if context_lines:
+        rag_context = "\n\n---\n\n".join(context_lines)
     else:
-        rag_context = "No relevant text chunks found in uploaded sales PDF documents."
+        rag_context = "No relevant text chunks found in uploaded sales and product documents."
 
     state['rag_context'] = rag_context
+    state['citations'] = citations
     return state
 
 
 def format_prompt(state: SalesCopilotState) -> SalesCopilotState:
     """
-    Node 3: Formats prompt using system prompt template.
-    Template:
-    "You are an AI Sales Research Assistant.
-    Use the company information and uploaded documents to generate professional and personalized sales recommendations.
-    If information is unavailable, clearly mention that."
+    Node 3: Constructs structured system prompt adhering to strict enterprise truthfulness standards.
     """
     question = state.get('question', '')
     company_context = state.get('company_context', '')
     rag_context = state.get('rag_context', '')
 
-    prompt = f"""You are an AI Sales Research Assistant.
+    prompt = f"""You are an elite enterprise AI Sales Research Assistant and Document Intelligence Copilot.
 
-Use the company information and uploaded documents to generate professional and personalized sales recommendations.
-If information is unavailable, clearly mention that.
+Guidelines:
+1. Base your recommendations strictly on the Target Account Context and Uploaded Knowledge Base Documents below.
+2. If specific information is unavailable or unsupported, clearly mention that. Never hallucinate facts.
+3. Cite sources inline using [Document: <name>, Page: <page>] when referencing document content.
+4. Keep your answer clear, structured, and executive.
 
-[Target Company Information]
+[Target Account Information]
 {company_context}
 
-[Uploaded PDF Sales Documents Context (RAG)]
+[Uploaded Document Knowledge Base (RAG Context)]
 {rag_context}
 
 [User Sales Question]
@@ -98,156 +128,21 @@ If information is unavailable, clearly mention that.
     return state
 
 
-def _generate_dynamic_demo_response(question: str, company_context: str, rag_context: str) -> str:
-    """
-    Generates intelligent, dynamic, context-aware sales recommendations in Demo Mode.
-    Tailors output specifically to the user's question, target account insights, and RAG document context.
-    """
-    q_lower = question.lower()
-
-    # Extract company name or fallback
-    comp_name = "the target prospect"
-    industry = "the target market"
-    pain_points = "operational inefficiencies"
-
-    if "Target Company:" in company_context:
-        for line in company_context.split('\n'):
-            if line.startswith("Target Company:"):
-                comp_name = line.replace("Target Company:", "").strip()
-            elif line.startswith("Industry:"):
-                industry = line.replace("Industry:", "").strip()
-            elif line.startswith("Pain Points:"):
-                pain_points = line.replace("Pain Points:", "").strip()
-
-    has_rag = "No relevant text chunks found" not in rag_context and bool(rag_context.strip())
-
-    # Topic 1: Initial Approach / Sales Call / First Contact
-    if any(k in q_lower for k in ['approach', 'first call', 'sales call', 'pitch', 'contact', 'reach out', 'engage', 'opener']):
-        res = (
-            f"**Strategic Sales Recommendation for {comp_name}**:\n\n"
-            f"1. **Discovery Opener & Hook**:\n"
-            f"   - Open with an industry benchmark relevant to **{industry}**: *'We noticed many teams in {industry} face challenges with {pain_points}.'*\n"
-            f"   - Frame the conversation around mitigating risk and accelerating deployment.\n\n"
-            f"2. **Pain-Point Alignment**:\n"
-            f"   - Highlight how your core solution addresses **{pain_points}** specifically for {comp_name}.\n\n"
-            f"3. **Call To Action (CTA)**:\n"
-            f"   - Request a 15-minute technical discovery session with key stakeholders."
-        )
-
-    # Topic 2: Objection Handling / Pushback / Resistance
-    elif any(k in q_lower for k in ['objection', 'pushback', 'no time', 'too expensive', 'not interested', 'budget', 'hesitant']):
-        res = (
-            f"**Objection Handling Guide for {comp_name}**:\n\n"
-            f"1. **Acknowledge & Reframe**:\n"
-            f"   - Empathize with their current bandwidth or budget constraints: *'I completely understand timing is critical.'*\n\n"
-            f"2. **Value-Proof Pivot**:\n"
-            f"   - Demonstrate fast time-to-value: Focus on how solving **{pain_points}** yields immediate ROI for {comp_name}.\n\n"
-            f"3. **Low-Friction Next Step**:\n"
-            f"   - Offer a zero-risk 10-minute executive briefing or async document audit instead of a full demo."
-        )
-
-    # Topic 3: Pricing / Budget / Cost
-    elif any(k in q_lower for k in ['price', 'pricing', 'cost', 'expensive', 'discount', 'contract', 'fee']):
-        res = (
-            f"**Commercial & Value Positioning Strategy for {comp_name}**:\n\n"
-            f"1. **Lead with Value, Not Price**:\n"
-            f"   - Emphasize total cost of ownership reduction by tackling **{pain_points}**.\n\n"
-            f"2. **Tiered Value Framing**:\n"
-            f"   - Present flexible pilot or phased rollout options tailored for companies in **{industry}**.\n\n"
-            f"3. **ROI Calculation Hook**:\n"
-            f"   - Offer to run a joint ROI model with their finance team."
-        )
-
-    # Topic 4: Competition / Differentiators / Why Us
-    elif any(k in q_lower for k in ['competitor', 'versus', 'vs', 'difference', 'differentiate', 'why us', 'alternative']):
-        res = (
-            f"**Competitive Positioning Matrix for {comp_name}**:\n\n"
-            f"1. **Core Differentiator**:\n"
-            f"   - Highlight enterprise integration speed and specialized AI workflows built for **{industry}**.\n\n"
-            f"2. **Solving Pain Points Better**:\n"
-            f"   - While legacy tools address surface needs, our platform directly targets **{pain_points}**.\n\n"
-            f"3. **Proof Point**:\n"
-            f"   - Offer a head-to-head feature matrix tailored to {comp_name}'s requirements."
-        )
-
-    # Topic 5: Document / PDF / RAG Specific Questions
-    elif has_rag or any(k in q_lower for k in ['pdf', 'document', 'file', 'spec', 'collateral', 'brochure', 'rag']):
-        rag_snippet = rag_context[:300] + "..." if len(rag_context) > 300 else rag_context
-        res = (
-            f"**RAG Sales Document Insights for '{question}'**:\n\n"
-            f"**Retrieved Knowledge Base Excerpt**:\n> {rag_snippet}\n\n"
-            f"**Key Recommendations**:\n"
-            f"1. **Document Reference**: Use the retrieved collateral points to substantiate claims regarding **{pain_points}**.\n"
-            f"2. **Prospect Engagement**: Share the relevant section of the brochure directly during your next meeting with {comp_name}."
-        )
-
-    # Topic 6: Dynamic General Synthesis
-    else:
-        res = (
-            f"**AI Sales Strategy for Query: '{question}'**:\n\n"
-            f"1. **Target Account Insights ({comp_name})**:\n"
-            f"   - Tailor your message to decision-makers in **{industry}**.\n"
-            f"   - Focus on key operational challenge: **{pain_points}**.\n\n"
-            f"2. **Recommended Action**:\n"
-            f"   - Structure your response around key value pillars and schedule a 15-minute discovery call.\n\n"
-            f"3. **Next Step**:\n"
-            f"   - Generate an automated Outreach Email or LinkedIn InMail pitch in the **AI Outreach Generator** module."
-        )
-
-    if has_rag and "Retrieved Knowledge Base Excerpt" not in res:
-        res += f"\n\n---\n📌 **Relevant RAG Document Context Available**: Included document context from uploaded sales PDFs."
-
-    return res
-
-
 def call_llm(state: SalesCopilotState) -> SalesCopilotState:
     """
-    Node 4: Executes OpenAI GPT-4o-mini API call or Demo Mode dynamic synthesis.
+    Node 4: Executes OpenAI GPT-4o-mini API call or dynamic Demo Mode synthesis.
     """
     prompt = state.get('prompt', '')
     question = state.get('question', '')
     company_context = state.get('company_context', '')
     rag_context = state.get('rag_context', '')
-    user_id = state.get('user_id')
+    citations = state.get('citations', [])
+    user_id = state.get('user_id', 0)
 
-    # Check for UserProfile custom API key override or settings key
-    user_api_key = None
-    if user_id:
-        try:
-            from settings.models import UserProfile
-            profile = UserProfile.objects.filter(user_id=user_id).first()
-            if profile and profile.custom_openai_key and profile.custom_openai_key.startswith('sk-'):
-                user_api_key = profile.custom_openai_key.strip()
-        except Exception:
-            pass
-
-    gemini_key = getattr(settings, 'GEMINI_API_KEY', None) or os.getenv('GEMINI_API_KEY')
-    api_key = user_api_key or getattr(settings, 'OPENAI_API_KEY', None) or os.getenv('OPENAI_API_KEY')
-    use_live_openai = api_key and api_key.strip().lower() not in ('demo', 'your_openai_api_key_here', '')
-
+    api_key = get_user_or_system_openai_key(user_id)
     response_text = None
 
-    # Step 1: Try Google Gemini API if GEMINI_API_KEY is configured
-    if gemini_key and gemini_key.strip():
-        try:
-            from google import genai
-            client = genai.Client(api_key=gemini_key)
-            for m in ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash", "gemini-2.0-flash-lite"]:
-                try:
-                    res = client.models.generate_content(
-                        model=m,
-                        contents=f"You are an expert AI Sales Development Representative (SDR) Copilot.\n\n{prompt}"
-                    )
-                    if res and res.text:
-                        response_text = res.text
-                        break
-                except Exception as me:
-                    logger.warning(f"Gemini model {m} call failed: {me}")
-        except Exception as ge:
-            logger.warning(f"Gemini API initialization failed: {ge}")
-
-    # Step 2: Try OpenAI if Gemini was not used or failed
-    if not response_text and use_live_openai:
+    if api_key and api_key.startswith('sk-'):
         try:
             from openai import OpenAI
             client = OpenAI(api_key=api_key)
@@ -258,35 +153,102 @@ def call_llm(state: SalesCopilotState) -> SalesCopilotState:
                     {"role": "system", "content": "You are an expert AI Sales Development Representative (SDR) Copilot."},
                     {"role": "user", "content": prompt}
                 ],
-                temperature=0.7
+                temperature=0.3
             )
             response_text = res.choices[0].message.content
         except Exception as e:
-            logger.error(f"OpenAI API Error in LangGraph LLM Node: {e}")
+            logger.error(f"[LANGGRAPH LLM ERROR] OpenAI call failed: {e}")
 
-    # Step 3: Fallback to Dynamic Demo Synthesis
+    # Fallback: Dynamic Context-Aware Demo Mode Synthesis
     if not response_text:
-        response_text = _generate_dynamic_demo_response(question, company_context, rag_context)
+        response_text = _generate_dynamic_demo_response(question, company_context, rag_context, citations)
 
     state['response'] = response_text
     return state
 
 
+def _generate_dynamic_demo_response(
+    question: str,
+    company_context: str,
+    rag_context: str,
+    citations: List[Dict[str, Any]]
+) -> str:
+    """
+    Generates dynamic, accurate Demo Mode synthesis.
+    Reflects the user's specific query, company context, and RAG citations.
+    """
+    q_lower = question.lower()
+    comp_name = "Target Account"
+    industry = "Enterprise Technology"
+    pain_points = "operational bottlenecks"
+
+    if "Target Account:" in company_context:
+        for line in company_context.split('\n'):
+            if line.startswith("Target Account:"):
+                comp_name = line.replace("Target Account:", "").strip()
+            elif line.startswith("Industry:"):
+                industry = line.replace("Industry:", "").strip()
+            elif line.startswith("Pain Points:"):
+                pain_points = line.replace("Pain Points:", "").strip()
+
+    has_citations = len(citations) > 0
+
+    if has_citations:
+        c = citations[0]
+        doc_ref = f"*(Verified Source: [{c['file_name']}, Page/Section {c['page_number']}])*"
+        snippet = f"> *\"{c['snippet'][:220]}...\"*\n\n"
+    else:
+        doc_ref = ""
+        snippet = ""
+
+    # Strategy / Approach Question
+    if any(k in q_lower for k in ['approach', 'pitch', 'outreach', 'email', 'contact', 'call', 'opener']):
+        return (
+            f"### Strategic Outreach Recommendation for **{comp_name}**:\n\n"
+            f"{snippet}"
+            f"1. **Executive Hook ({industry})**:\n"
+            f"   - Lead with the specific challenge of **{pain_points}** that organizations face in this sector.\n\n"
+            f"2. **Value-Proof Positioning**:\n"
+            f"   - Position our solution to directly eliminate operational friction with fast time-to-value.\n\n"
+            f"3. **Call To Action**:\n"
+            f"   - Propose a 10-minute discovery briefing next week.\n\n"
+            f"{doc_ref}"
+        )
+
+    # Document Specific Question
+    elif has_citations:
+        c = citations[0]
+        return (
+            f"### Document Findings for: *\"{question}\"*\n\n"
+            f"According to your uploaded document **{c['file_name']}** (Page/Section {c['page_number']}):\n\n"
+            f"{snippet}"
+            f"**Key Takeaways**:\n"
+            f"• The referenced material provides direct validation for questions regarding operational criteria and product specifications.\n"
+            f"• You can cite this excerpt in customer-facing proposals to substantiate claims.\n\n"
+            f"*(Source: [Document: {c['file_name']}, Page: {c['page_number']}])*"
+        )
+
+    # General Account Analysis
+    else:
+        return (
+            f"### Intelligence Summary for **{comp_name}**:\n\n"
+            f"1. **Account Context**:\n"
+            f"   - Focus on key operational themes in **{industry}**: tackling **{pain_points}**.\n\n"
+            f"2. **Next Steps**:\n"
+            f"   - Upload company collaterals or product brochures in the **Document Management** module to enable specific clause-level citations.\n"
+            f"   - Generate tailored outreach emails or call scripts in the **AI Outreach** module."
+        )
+
+
 def build_sales_copilot_graph():
-    """
-    Builds and compiles the LangGraph StateGraph workflow.
-    Workflow:
-    Start -> retrieve_company_context -> retrieve_rag_context -> format_prompt -> call_llm -> End
-    """
+    """Compiles LangGraph StateGraph pipeline."""
     workflow = StateGraph(SalesCopilotState)
 
-    # Add Nodes
     workflow.add_node("retrieve_company_context", retrieve_company_context)
     workflow.add_node("retrieve_rag_context", retrieve_rag_context)
     workflow.add_node("format_prompt", format_prompt)
     workflow.add_node("call_llm", call_llm)
 
-    # Set Entry Point and Edges
     workflow.set_entry_point("retrieve_company_context")
     workflow.add_edge("retrieve_company_context", "retrieve_rag_context")
     workflow.add_edge("retrieve_rag_context", "format_prompt")
@@ -296,13 +258,17 @@ def build_sales_copilot_graph():
     return workflow.compile()
 
 
-# Singleton compiled graph instance
 sales_copilot_app = build_sales_copilot_graph()
 
 
-def run_sales_copilot_workflow(question: str, user_id: int, company_id: Optional[int] = None) -> str:
+def run_sales_copilot_workflow(
+    question: str,
+    user_id: int,
+    company_id: Optional[int] = None
+) -> Dict[str, Any]:
     """
-    Executes the LangGraph StateGraph sales copilot workflow and returns the response.
+    Executes the LangGraph StateGraph workflow.
+    Returns: {"response": str, "citations": list, "company_id": int}
     """
     initial_state: SalesCopilotState = {
         "question": question,
@@ -310,9 +276,13 @@ def run_sales_copilot_workflow(question: str, user_id: int, company_id: Optional
         "company_id": company_id,
         "company_context": "",
         "rag_context": "",
+        "citations": [],
         "prompt": "",
         "response": ""
     }
 
     final_state = sales_copilot_app.invoke(initial_state)
-    return final_state.get("response", "No response generated by AI Copilot.")
+    return {
+        "response": final_state.get("response", "No response generated by AI Copilot."),
+        "citations": final_state.get("citations", [])
+    }

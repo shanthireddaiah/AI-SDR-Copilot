@@ -1,259 +1,169 @@
-# AI SDR Copilot – Intelligent Sales Research & Outreach Assistant 🚀
+# AI SDR Copilot – Enterprise AI Company Research & Document Intelligence 🚀
 
-An enterprise-ready, AI-powered Sales Development Representative (SDR) Research Assistant built using **Python, Django 5, MySQL, OpenAI API (GPT-4o-mini & Embeddings), LangChain, LangGraph, ChromaDB, PyPDF2, and Bootstrap 5**.
+A commercial-grade, enterprise-level AI Company Research and Document Intelligence application built with **Python, Django 5, Django REST Framework, React.js 18, Bootstrap 5, MySQL 8.0, ChromaDB, LangChain, LangGraph, and OpenAI**.
 
-Designed specifically as a production-grade, fresher-to-mid-level portfolio project demonstrating modern AI engineering, RAG architecture, agentic graph workflows, and enterprise software practices.
+Designed to mirror the professional design quality, simplicity, usability, and speed of **Google Workspace, Microsoft 365, and Microsoft Copilot**.
 
 ---
 
-## 🏗️ System Architecture
+## 🏛️ System Architecture
 
 ```
-                                +-----------------------------------------+
-                                |     Bootstrap 5 Light SaaS Dashboard    |
-                                |  (Dashboard, Research, Outreach, Chat)  |
-                                +--------------------+--------------------+
-                                                     |
-                                            REST APIs / CSRF
-                                                     |
-                                +--------------------v--------------------+
-                                |             Django Backend              |
-                                | +----------+ +----------+ +-----------+ |
-                                | | accounts | | research | |  outreach | |
-                                | +----------+ +----------+ +-----------+ |
-                                | |   rag    | |   chat   | | dashboard | |
-                                | +----------+ +----------+ +-----------+ |
-                                | | settings |                            |
-                                | +----------+                            |
-                                +---------+-------------------+-----------+
-                                          |                   |
-                        +-----------------v----+        +-----v-------------------+
-                        |  LangGraph Workflow  |        |        ChromaDB         |
-                        | (OpenAI GPT-4o-mini) |        | Vector DB (RAG Storage) |
-                        +----------------------+        +-------------------------+
-                                          |                   |
-                                +---------v-------------------v-----------+
-                                |             MySQL Database              |
-                                |  (Users, Companies, Documents, Chat)    |
-                                +-----------------------------------------+
+React.js 18 Enterprise Frontend (Bootstrap 5, Router, Axios)
+                          │
+                          ▼
+            Django REST Framework APIs (/api/*)
+                          │
+                          ▼
+             Django 5.2 Enterprise Backend
+       ┌──────────────────┼──────────────────┐
+       ▼                  ▼                  ▼
+MySQL 8.0 Database  Document Ingestion  LangGraph Workflow Engine
+(Users, Profiles,   (PyMuPDF, docx,     (StateGraph Orchestration)
+ Companies, RAG,     openpyxl, CSV, TXT)     │
+ Chat, Reports)           │                  ▼
+                          ▼             ChromaDB Vector DB
+                    OpenAI API          (User-Isolated Collections)
+                    (gpt-4o-mini &           │
+                     Embeddings) ────────────┘
+                          │
+                          ▼
+              AI Intelligence with Verified
+                Source Page Citations
+                          │
+                          ▼
+               React Frontend / PDF Export
 ```
 
 ---
 
-## 🛠️ Tech Stack & Prerequisites
+## 🚀 Key Modules & Capabilities
 
-- **Language**: Python 3.10+
-- **Backend Framework**: Django 5.0+
-- **Database**: MySQL Server 8.0+ (via PyMySQL)
-- **Frontend**: HTML5, Vanilla CSS, Bootstrap 5, JavaScript (Fetch API & Clipboard API)
-- **AI Stack**: OpenAI API (`gpt-4o-mini`, `text-embedding-3-small`), LangChain, LangGraph StateGraph, ChromaDB, PyPDF2
-- **Document Export Engine**: ReportLab & Plain Text Formatted Downloads
-- **Containerization**: Docker & Docker Compose
-- **Environment**: `python-dotenv`
+### 1. Executive Command Center (Dashboard)
+- Real MySQL telemetry metrics: total documents, indexed status, researched companies, active chat sessions, stored vector chunks.
+- Live activity audit feed tracking indexing events and outreach generation.
+- One-click quick actions to upload documents, launch research, or generate outreach.
+
+### 2. Multi-Format Document Management & RAG Indexing
+- Supports **PDF** (via PyMuPDF / fitz), **Word** (.docx via python-docx), **Excel** (.xlsx via openpyxl), **CSV**, and **Plain Text** (.txt).
+- Preserves exact page numbers, spreadsheet sheet names, and table row indices.
+- Automatic chunking via LangChain `RecursiveCharacterTextSplitter`.
+- Stores embeddings in user-isolated ChromaDB collections (`user_{user_id}_docs`), strictly enforcing multi-tenant privacy.
+- Re-indexing and safe vector purging on document deletion.
+
+### 3. AI Research Copilot Chat (Microsoft Copilot Aesthetic)
+- Conversational interface inspired by Microsoft Copilot and ChatGPT.
+- RAG pipeline grounding: every fact is retrieved from ChromaDB before response synthesis.
+- Truthfulness enforcement: clearly states if information is missing rather than hallucinating answers.
+- Interactive **Verified Source Citations**: document name, page number, and snippet drawer inspector.
+- Copy-to-clipboard and session thread management.
+
+### 4. Company Research (8 Enterprise Dimensions)
+Enter a company name and website URL to synthesize:
+1. Executive Business Overview
+2. Products, Platforms & Services
+3. Industry Category & Market Tier
+4. Business Model & Revenue Mechanics
+5. Target Customers & Buyer Personas
+6. Competitor Landscape & Market Peers
+7. Business Challenges & Operational Friction Points
+8. Potential Sales Opportunities & Discovery Call Insights
+- Verifiable source attribution: indicates live web data, user inputs, and internal RAG documents consulted.
+
+### 5. Research Reports & Document Summaries
+- Generate structured company dossiers or multi-page document intelligence summaries.
+- Export and download corporate-styled PDF reports using **ReportLab** with custom styling, tables, and citations.
+
+### 6. AI Sales Outreach Generator
+- Generates 6 high-converting sales formats:
+  - Cold Email (First-Contact)
+  - Follow-up Sequence Email
+  - Executive Value Proposition Memo
+  - LinkedIn Connection & InMail
+  - Phone Cold Call Pitch
+  - Executive Meeting Request
+- Selectable tone: Professional & Consultative, Bold & Direct, Friendly, or Technical.
+- Live inline editor allowing sales reps to review and modify copy before saving or exporting to PDF/TXT.
 
 ---
 
-## 📁 7-App Modular Project Structure
+## 🛠️ Technology Stack
 
+| Layer | Technologies Used |
+|---|---|
+| **Backend** | Python 3.10+, Django 5.2, Django REST Framework, Gunicorn, Whitenoise |
+| **Frontend** | React 18, JavaScript, HTML5, CSS3, Bootstrap 5, React Router, Axios, Bootstrap Icons |
+| **Database** | MySQL 8.0 (via PyMySQL) |
+| **Vector Store** | ChromaDB (PersistentClient with user-isolated collections) |
+| **AI / RAG** | LangChain, LangGraph StateGraph, OpenAI (`gpt-4o-mini`, `text-embedding-3-small`) |
+| **Document Processing** | PyMuPDF (PDF), python-docx (Word), openpyxl (Excel), csv engine |
+| **Reporting Engine** | ReportLab 5.1 (Corporate PDF generation) |
+
+---
+
+## ⚡ Quick Start Guide
+
+### 1. Configure Environment (`.env`)
+Create a `.env` file from `.env.example`:
+```ini
+SECRET_KEY=your-django-secret-key
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
+
+# OpenAI API Key (Set your key or leave 'demo' for intelligent offline synthesis)
+OPENAI_API_KEY=demo
+
+# MySQL Database
+DB_ENGINE=django.db.backends.mysql
+DB_NAME=ai_sdr_db
+DB_USER=root
+DB_PASSWORD=
+DB_HOST=127.0.0.1
+DB_PORT=3307
 ```
-AI-SDR-Copilot/
-├── sdr_copilot/         # Django Core Settings, Logging & Central URL Routing
-│   ├── settings.py      # Environment validation, MySQL DB, Python Logging
-│   ├── urls.py          # Central Routing & Custom 404/500 handlers
-│   └── wsgi.py
-├── accounts/            # Authentication (Register, Login, Logout, Password Reset)
-├── dashboard/           # SaaS Metrics, Global Search & Activity Timeline
-├── research/            # Target Company Research Engine & AI Insights
-├── outreach/            # Multi-channel AI Outreach Generator & Export Engine
-├── rag/                 # PyPDF2 Text Extractor & ChromaDB Vector Store RAG Engine
-├── chat/                # LangGraph StateGraph Sales Copilot Workflow Engine
-├── settings/            # User Profile, Role-Based Access (Admin/User), API Keys
-├── templates/           # Centralized Bootstrap 5 Templates (Light SaaS Theme)
-├── static/              # CSS Stylesheets, JavaScript, Loading Spinners
-├── media/               # Uploaded PDF Storage
-├── chromadb_store/      # Local ChromaDB Vector Storage Directory
-├── logs/                # System Execution Log Files (sdr_copilot.log)
-├── init_db.py           # MySQL Auto-Initializer Script
-├── Dockerfile           # Docker Container Build File
-├── docker-compose.yml   # Multi-container Docker Orchestration File
-├── manage.py
-├── requirements.txt
-├── .env.example
-├── .env
-└── README.md
-```
 
----
-
-## 🤖 Demo Mode vs Live OpenAI API
-
-The application features an automatic **Zero-Dependency Demo Mode**:
-- If `OPENAI_API_KEY` is not configured or set to `demo`, the application runs completely out of the box using built-in mock AI intelligence, local ChromaDB embeddings, and structured outreach copy.
-- To enable live OpenAI models, insert a valid key into `.env`:
-  `OPENAI_API_KEY=sk-proj-...`
-
----
-
-## 🗄️ MySQL Database Setup
-
-1. Ensure MySQL Server is running on port 3306.
-2. Configure `.env` credentials:
-   ```env
-   DB_ENGINE=django.db.backends.mysql
-   DB_NAME=ai_sdr_db
-   DB_USER=root
-   DB_PASSWORD=shanthi
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   ```
-3. Run the automatic database initializer script:
-   ```bash
-   python init_db.py
-   ```
-4. Execute Django migrations:
-   ```bash
-   python manage.py migrate
-   ```
-
----
-
-## 🏃 Local Setup & Run Commands
-
-### Step 1: Create & Activate Virtual Environment
+### 2. Run Database Migrations
 ```bash
-python -m venv venv
-# Windows (PowerShell):
-.\venv\Scripts\Activate.ps1
-# Mac/Linux:
-source venv/bin/activate
+python manage.py migrate
+python init_admin.py
 ```
+> Default Superuser: `shanthi` / Password: `Reddaiah@3059`
 
-### Step 2: Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### Step 3: Run Application
+### 3. Run the Application
+Start the Django backend:
 ```bash
 python manage.py runserver
 ```
-Navigate to `http://127.0.0.1:8000/`.
 
----
+Open your browser:
+- **React Enterprise Workspace**: [http://127.0.0.1:8000/app/](http://127.0.0.1:8000/app/)
+- **REST API Endpoints**: [http://127.0.0.1:8000/api/](http://127.0.0.1:8000/api/)
+- **Django Admin**: [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)
 
-## 🐳 Docker Deployment
-
-To launch the full stack (Django Web App + MySQL 8.0 Container + ChromaDB Volume) in Docker:
-
+For React development with hot-reloading:
 ```bash
-docker-compose up --build
+cd frontend
+npm start
 ```
-Access the application at `http://localhost:8000`.
+The React development server runs on `http://localhost:3000` with automated proxying to the Django API on port `8000`.
 
 ---
 
-## 🧪 Testing Guide
+## 🧪 Automated End-to-End Test Suite
 
-To run the automated Django unit test suite across all 7 custom apps:
-
+Run the comprehensive test suite verifying all 12 core enterprise workflows:
 ```bash
-python manage.py test
+python test_enterprise_e2e.py
 ```
-
-Expected Output:
-```
-Ran 5 tests in ~12s
-OK
-```
-
----
-
-## 📡 REST API Documentation
-
-### 1. Company Research API
-- **Endpoint**: `GET /research/api/` / `POST /research/api/`
-- **Method**: `POST`
-- **Body**: `{"name": "Stripe", "website": "https://stripe.com", "industry": "FinTech"}`
-- **Response**:
-  ```json
-  {
-    "status": "success",
-    "id": 1,
-    "name": "Stripe",
-    "overview": "Stripe is a financial infrastructure platform...",
-    "products": "1. Payments API\n2. Billing...",
-    "pain_points": "...",
-    "sales_insights": "..."
-  }
-  ```
-
-### 2. AI Sales Copilot Chat API (LangGraph Workflow)
-- **Endpoint**: `POST /chat/api/`
-- **Body**: `{"question": "How should I position our security feature to Stripe?", "company_id": 1}`
-- **Response**:
-  ```json
-  {
-    "status": "success",
-    "chat_id": 4,
-    "question": "How should I position our security feature to Stripe?",
-    "answer": "1. Target Account Approach...",
-    "company": "Stripe",
-    "timestamp": "2026-07-31 04:00:00"
-  }
-  ```
-
-### 3. PDF Upload API (RAG Engine)
-- **Endpoint**: `POST /rag/api/upload/`
-- **Form Data**: `title="Product Specs", pdf_file=@brochure.pdf`
-- **Response**:
-  ```json
-  {
-    "status": "success",
-    "doc_id": 2,
-    "title": "Product Specs",
-    "file_name": "brochure.pdf",
-    "chunk_count": 14
-  }
-  ```
-
-### 4. RAG Query API
-- **Endpoint**: `POST /rag/api/query/`
-- **Body**: `{"query": "What is the uptime SLA limit?", "top_k": 3}`
-- **Response**:
-  ```json
-  {
-    "status": "success",
-    "query": "What is the uptime SLA limit?",
-    "results": ["Chunk content 1...", "Chunk content 2..."]
-  }
-  ```
-
----
-
-## 💼 Resume Project Description
-
-**AI SDR Copilot – Intelligent Sales Research & Outreach Assistant** *(Python, Django, MySQL, OpenAI, LangGraph, ChromaDB, Docker)*
-- Architected a 7-module Django AI sales platform integrating OpenAI GPT-4o-mini and ChromaDB vector store for automated prospect research and contextual outreach generation.
-- Implemented a LangGraph `StateGraph` agentic workflow orchestrating company context retrieval, ChromaDB RAG similarity search, prompt synthesis, and response persistence in MySQL.
-- Built a PDF processing pipeline using PyPDF2 text extraction, `RecursiveCharacterTextSplitter` chunking, and OpenAI `text-embedding-3-small` vectors with automatic Demo Mode fallback.
-- Optimized Django ORM query performance using `select_related`/`prefetch_related` and indexed MySQL database schemas, reducing database lookup latencies.
-- Designed a modern, responsive Light SaaS UI with Bootstrap 5, export options (PDF, TXT, Clipboard), pagination, global search, and Dockerized deployment.
-
----
-
-## ❓ Technical Interview Questions & Answers
-
-### Q1: What is Retrieval-Augmented Generation (RAG) and how did you implement it in this project?
-**Answer**: RAG enhances LLM responses by fetching relevant context from an external vector database before generating an answer. In this project, PDFs are parsed with PyPDF2, split into text chunks using `RecursiveCharacterTextSplitter`, embedded using OpenAI `text-embedding-3-small` vectors, and indexed in ChromaDB. When a user asks a question, ChromaDB retrieves top-K matching chunks via cosine similarity search and injects them into the prompt.
-
-### Q2: Why did you use LangGraph instead of simple sequential chains?
-**Answer**: LangGraph introduces stateful, graph-based agentic workflows (`StateGraph`). It explicitly defines state nodes (`retrieve_company_context`, `retrieve_rag_context`, `format_prompt`, `call_llm`) and directed edges. This allows conditional branching, state persistence, error boundaries, and scalable orchestration compared to basic chains.
-
-### Q3: How does Demo Mode work without an OpenAI API key?
-**Answer**: All service layers (`research/services.py`, `rag/services.py`, `chat/graph.py`, `outreach/services.py`) invoke an `is_demo_mode()` checker that verifies if `OPENAI_API_KEY` is missing, empty, or set to `'demo'`. If active, the app synthesizes structured mock intelligence and defaults ChromaDB to local embeddings, making the application 100% testable without API costs.
-
-### Q4: How did you optimize Django ORM database queries in MySQL?
-**Answer**: To prevent N+1 query bottlenecks, views utilize `select_related('company')` and `select_related('user')` for single-valued ForeignKeys. Frequently queried columns (`user_id`, `created_at`, `name`, `message_type`) are indexed using `db_index=True` in Django models.
-
-### Q5: How do you handle vector cleanup when a document is deleted?
-**Answer**: When an `UploadedDocument` record is deleted, `delete_document_vectors(doc_id)` queries ChromaDB's `sdr_knowledge_base` collection using the metadata filter `where={"doc_id": str(doc_id)}` to purge corresponding vectors before removing the file from disk and database.
+Verifies:
+1. User registration & Token authentication
+2. MySQL telemetry statistics
+3. PDF text extraction with PyMuPDF
+4. ChromaDB RAG chunking & page preservation
+5. Truthful question answering & verified citation attribution
+6. LangGraph chat session workflow
+7. 8-dimension company research generation
+8. ReportLab binary PDF report download
+9. AI outreach generation and inline editing
+10. Multi-tenant document privacy and vector isolation
+11. Safe vector cleanup upon document deletion

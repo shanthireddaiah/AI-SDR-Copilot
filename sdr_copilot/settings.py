@@ -27,7 +27,6 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 OPENAI_API_KEY = os.getenv('OPENAI_API_KEY', 'demo')
-GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
 
 if not SECRET_KEY or SECRET_KEY == 'django-insecure-ai-sdr-copilot-default-key':
     sys.stderr.write("WARNING: Using default Django SECRET_KEY. Set SECRET_KEY in .env for production deployment.\n")
@@ -47,6 +46,11 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # Third-party Enterprise APIs & CORS
+    'rest_framework',
+    'rest_framework.authtoken',
+    'corsheaders',
+
     # AI SDR Custom Apps (7 Modular Apps)
     'accounts.apps.AccountsConfig',
     'dashboard.apps.DashboardConfig',
@@ -60,6 +64,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -70,10 +75,15 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'sdr_copilot.urls'
 
+FRONTEND_BUILD_DIR = BASE_DIR / 'frontend' / 'build'
+
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'], # Global templates folder
+        'DIRS': [
+            FRONTEND_BUILD_DIR,
+            BASE_DIR / 'templates',
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -90,14 +100,14 @@ WSGI_APPLICATION = 'sdr_copilot.wsgi.application'
 
 
 # Database Configuration - Flexible Engine (MySQL / SQLite / PostgreSQL)
-_db_engine = os.getenv('DB_ENGINE', 'django.db.backends.sqlite3')
+_db_engine = os.getenv('DB_ENGINE', 'django.db.backends.mysql')
 _db_config = {
     'ENGINE': _db_engine,
     'NAME': os.getenv('DB_NAME', BASE_DIR / 'db.sqlite3' if 'sqlite' in _db_engine else 'ai_sdr_db'),
     'USER': os.getenv('DB_USER', 'root'),
     'PASSWORD': os.getenv('DB_PASSWORD', ''),
     'HOST': os.getenv('DB_HOST', '127.0.0.1'),
-    'PORT': os.getenv('DB_PORT', '3306'),
+    'PORT': os.getenv('DB_PORT', '3307'),
 }
 if 'mysql' in _db_engine:
     _db_config['OPTIONS'] = {
@@ -106,6 +116,22 @@ if 'mysql' in _db_engine:
     }
 
 DATABASES = {'default': _db_config}
+
+
+# REST Framework Configuration
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
+
+# CORS Configuration for React Frontend
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_CREDENTIALS = True
 
 
 # Password validation
@@ -137,6 +163,9 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+if (FRONTEND_BUILD_DIR / 'static').exists():
+    STATICFILES_DIRS.append(FRONTEND_BUILD_DIR / 'static')
+
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Media files (Uploaded PDF documents)

@@ -13,12 +13,17 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media/pdf_documents/
+media/documents/
+staticfiles/
 
 # Environment Variables
 .env
 
 # Vector Database Store
 chromadb_store/
+mysql_data/
+frontend/node_modules/
+frontend/build/
 
 # IDE / System
 .vscode/

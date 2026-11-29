@@ -40,6 +40,12 @@
         </div>
 
         <div class="sidebar-menu-list">
+          <div class="sidebar-section-header">Enterprise Workspace</div>
+          <a href="/app/" class="sidebar-link text-primary fw-bold mb-2" style="background: rgba(37, 99, 235, 0.08); border-left: 3px solid #2563eb;">
+            <i class="bi bi-stars text-primary"></i>
+            <span>React Copilot Workspace</span>
+          </a>
+
           <div class="sidebar-section-header">Main Workspace</div>
           
           <a href="{% url 'dashboard:index' %}" class="sidebar-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">

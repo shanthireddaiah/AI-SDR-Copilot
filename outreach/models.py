@@ -28,6 +28,7 @@ class OutreachMessage(models.Model):
     subject = models.CharField(max_length=255, blank=True, help_text="Email Subject Line or Title")
     content = models.TextField(help_text="AI Generated Sales Content")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
