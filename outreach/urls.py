@@ -4,6 +4,7 @@ from . import views
 app_name = 'outreach'
 
 urlpatterns = [
+    path('', views.generate_outreach_view, name='index'),
     path('generate/', views.generate_outreach_view, name='generate'),
     path('history/', views.outreach_list_view, name='history'),
     path('detail/<int:pk>/', views.outreach_detail_view, name='detail'),
