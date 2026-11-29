@@ -458,11 +458,18 @@ def index_document(document_id: int) -> bool:
         return False
 
 
-def delete_document_vectors(document_id: int, user_id: int) -> bool:
+def delete_document_vectors(document_id: int, user_id: Optional[int] = None) -> bool:
     """
     Removes all ChromaDB vectors associated with the given document for the user.
     """
     try:
+        if user_id is None:
+            from rag.models import UploadedDocument
+            try:
+                doc = UploadedDocument.objects.get(id=document_id)
+                user_id = doc.user_id
+            except Exception:
+                user_id = 1
         collection = get_user_collection(user_id=user_id)
         collection.delete(where={"document_id": int(document_id)})
         logger.info(f"[RAG CLEANUP] Deleted vectors for document {document_id} of user {user_id}")
@@ -472,20 +479,42 @@ def delete_document_vectors(document_id: int, user_id: int) -> bool:
         return False
 
 
-def process_and_embed_pdf(file_path: str, user_id: int, document_id: int) -> int:
+def process_and_embed_pdf(file_or_doc: Any, user_id: Optional[int] = None, document_id: Optional[int] = None) -> int:
     """
     Backwards compatibility alias for legacy views.
     Executes index_document and returns chunk_count.
     """
     from rag.models import UploadedDocument
-    success = index_document(document_id)
+    if hasattr(file_or_doc, 'id'):
+        doc_id = file_or_doc.id
+    elif document_id is not None:
+        doc_id = document_id
+    else:
+        try:
+            doc_id = int(file_or_doc)
+        except Exception:
+            return 0
+
+    success = index_document(doc_id)
     if success:
         try:
-            doc = UploadedDocument.objects.get(id=document_id)
+            doc = UploadedDocument.objects.get(id=doc_id)
             return doc.chunk_count
         except Exception:
             return 1
     return 0
+
+
+def extract_pdf_text(file_path: str) -> str:
+    """Legacy helper: extracts all PDF text into a single joined string."""
+    pages_data, _ = extract_text_from_pdf(file_path)
+    return "\n\n".join(text for _, text in pages_data)
+
+
+def chunk_text(text: str, chunk_size: int = 1000, chunk_overlap: int = 200) -> List[str]:
+    """Legacy helper: chunks a raw string using RecursiveCharacterTextSplitter."""
+    splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
+    return splitter.split_text(text)
 
 
 # ==============================================================================

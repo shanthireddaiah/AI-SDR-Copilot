@@ -38,7 +38,7 @@ def copilot_chat_view(request):
                 user=request.user,
                 company=company_obj,
                 question=question,
-                answer=answer
+                answer=str(answer)
             )
 
             messages.success(request, "AI Sales Copilot recommendation generated!")
